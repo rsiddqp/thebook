@@ -2,10 +2,9 @@
 CREATE TABLE IF NOT EXISTS rate_limit_log (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   user_id UUID,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  -- Index for efficient rate limit queries
-  INDEX idx_rate_limit_created_at ON rate_limit_log(created_at DESC)
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
+CREATE INDEX IF NOT EXISTS idx_rate_limit_created_at ON rate_limit_log(created_at DESC);
 
 -- Enable Row Level Security
 ALTER TABLE rate_limit_log ENABLE ROW LEVEL SECURITY;
