@@ -10,6 +10,12 @@ Use Node 24. Run `npm ci`, `npm test`, then `npm run dev`. Open http://127.0.0.1
 
 Local checks use a small set of English rules and browser spellcheck. They catch common mistakes and wordy phrases, and can miss context or flag deliberate usage. They never call the review service automatically.
 
+## GitHub Pages
+
+For direct branch publishing choose **Deploy from a branch**, the branch containing this editor and **/(root)**. The root index loads the files in web directly. No build, login or Supabase project is needed. This mode uses local checks only. GitHub Actions secrets are unavailable in a raw branch deployment.
+
+For AI review use the built dist artifact and the GitHub Actions publishing source after configuring the backend below.
+
 ## Optional AI review
 
 1. On the linked Supabase project, apply the pending SQL migrations in order with `supabase db push`. The quota migration can also be run alone in the SQL editor on an existing project. It allows ten reviews per user and fifty overall per minute.
