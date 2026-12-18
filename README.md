@@ -6,9 +6,9 @@ One plain-text draft is saved in this browser profile, including after sign-out.
 
 ## Local use
 
-Use Node 24. Run `npm ci`, `npm test`, then `npm run dev`. Open http://127.0.0.1:5173. Restart after source changes. The static build in `dist` uses relative paths for GitHub Pages and has no third-party runtime dependencies.
+Use Node 24. Run `npm ci`, `npm test`, then `npm run dev`. Open http://127.0.0.1:5173. Restart after source changes. The static build in `dist` uses relative paths for GitHub Pages and requires no package installation for browser checks.
 
-Local checks use a small set of English rules and browser spellcheck. They catch common mistakes and wordy phrases, and can miss context or flag deliberate usage. They never call the review service automatically.
+Basic checks run immediately. After a short pause, or when you select **Check writing**, MusePad loads Harper 2.4.0 from unpkg and checks Australian English in the browser. The draft is not sent to a proofreading API. If the download fails, the status explains that only basic checks ran. The button also restores dismissed suggestions. Browser spellcheck remains available. They catch common mistakes and wordy phrases, and can miss context or flag deliberate usage. They never call the review service automatically.
 
 ## GitHub Pages
 

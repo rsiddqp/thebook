@@ -22,3 +22,16 @@ test('validate server spans and reject ambiguous or conflicting proposals', () =
   assert.equal(apply('a a b', review('a a ').edits), 'b')
   for (const invalid of [['a'], ['x'], ['a a', 'a b']]) assert.throws(() => review(...invalid))
 })
+
+test('Pages fallback detects grammar, spelling and sentence boundaries without a service', () => {
+  const input = 'the important thing is for it read well. and analyrsie the writing and come up with a better predictive scene'
+  const edits = localReview(input)
+  assert.equal(edits.length, 5)
+  assert.equal(apply(input, edits), 'The important thing is for it to read well. And analyse the writing and come up with a better predictive scene.')
+  const other = 'we need it for them work together. she should of called'
+  assert.equal(apply(other, localReview(other)), 'We need it for them to work together. She should have called.')
+})
+
+test('preserve deliberate repetition and the subjunctive', () => {
+  assert.deepEqual(localReview('If it were up to me, I’d go very very slowly.'), [])
+})

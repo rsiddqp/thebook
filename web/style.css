@@ -63,3 +63,9 @@ dialog button {display:inline}
   .empty:before {display:none}
   #results {max-height:55dvh;flex:auto}
 }
+
+.checkbar {padding:14px 17px 0}
+#check {width:100%}
+#status {text-align:center;font-size:13px}
+#status:empty {display:none}
+.change {white-space:break-spaces}

@@ -26,7 +26,7 @@ export function apply(text, edits) {
   return text
 }
 
-export function localReview(text) {
+export function localReview(text, extra = []) {
   const edits = []
   const protectedSpans = [...text.matchAll(/https?:\/\/\S+|\S+@\S+|`[^`]*`|“[^”]*”|"[^"]*"/g)]
   function check(pattern, category, fix, reason) {
@@ -42,7 +42,12 @@ export function localReview(text) {
   }
   const typos = { teh:'the', recieve:'receive', seperate:'separate', definately:'definitely',
     occured:'occurred', untill:'until', wierd:'weird', becuase:'because', alot:'a lot',
-    accomodate:'accommodate', tommorow:'tomorrow', adress:'address', writting:'writing' }
+    accomodate:'accommodate', tommorow:'tomorrow', adress:'address', writting:'writing',
+    grammer:'grammar', speling:'spelling', sentance:'sentence', mispelled:'misspelled',
+    erors:'errors', erros:'errors', thier:'their', assitant:'assistant', imporant:'important',
+    writen:'written', reallly:'really', neccessary:'necessary', wich:'which', freind:'friend',
+    tomorow:'tomorrow', langauge:'language', poeple:'people', shoud:'should', woud:'would',
+    analsye:'analyse', analysie:'analyse', analyrise:'analyse', analyrsie:'analyse', analayse:'analyse' }
   check(new RegExp('\\b(' + Object.keys(typos).join('|') + ')\\b','gi'), 'Spelling',
     m => typos[m[0].toLowerCase()], 'Correct the spelling.')
   check(/\b(the|and|to|of|in|a|my|we|I|you|is|for|on|it) +\1\b/gi, 'Repetition', m => m[1], 'Remove a repeated word.')
@@ -57,5 +62,57 @@ export function localReview(text) {
   check(/\bdue to the fact that\b/gi, 'Clarity', () => 'because', 'State the cause directly.')
   check(/\bmake a decision\b/gi, 'Word choice', () => 'decide', 'Use a direct verb.')
   check(/\bthe reason (is|was) because\b/gi, 'Structure', m => 'the reason ' + m[1] + ' that', 'Avoid introducing the cause twice.')
+  check(/\bfor (it|him|her|them|us|me|you) (?=(?:read|write|sound|work|look|feel|make|get|be|have|run|do|go|see|understand|know|learn|take|come|use|find|say|finish|start)\b)/gi,
+    'Grammar', m => m[0] + 'to ', 'Add “to” before the infinitive.')
+  check(/\b(we|they|you) (is|has|does)\b/gi, 'Grammar',
+    m => m[1] + ' ' + ({is:'are',has:'have',does:'do'})[m[2].toLowerCase()], 'Match the verb to its subject.')
+  check(/\b(he|she|it) (are|have)\b/gi, 'Grammar',
+    m => m[1] + ' ' + ({are:'is',have:'has'})[m[2].toLowerCase()], 'Check agreement with the singular subject.')
+  check(/\b(should|would|could|might|must) of\b/gi, 'Grammar', m => m[1] + ' have', 'Use “have” after this modal verb.')
+  check(/\b(dont|doesnt|didnt|isnt|wasnt|werent|wont|wouldnt|couldnt|shouldnt|hasnt|havent|arent)\b/gi,
+    'Punctuation', m => m[0].slice(0,-1) + '’t', 'Restore the apostrophe in the contraction.')
+  check(/\b(at this point in time|at the present time)\b/gi, 'Filler', () => 'now', 'Say when in one word.')
+  check(/\b(in the event that|in the case that)\b/gi, 'Clarity', () => 'if', 'Introduce the condition directly.')
+  check(/\b(in my personal opinion|in my own opinion)\b/gi, 'Repetition', () => 'in my opinion', '“My” already identifies whose opinion this is.')
+  check(/\b(come up with a plan to|make an attempt to)\b/gi, 'Word choice',
+    m => /^come/i.test(m[0]) ? 'plan to' : 'try to', 'A direct verb keeps the sentence moving.')
+  check(/\b(?!had |that |very |really |bye |never |more )([a-z]{3,}) +\1\b/gi, 'Repetition', m => m[1], 'Check whether this repetition is intentional.')
+
+  for (const edit of extra) {
+    const { start, original } = edit
+    const end = start + original.length
+    if (!text.startsWith(original, start) ||
+        protectedSpans.some(m => m.index < end && start < m.index + m[0].length) ||
+        edits.some(e => e.start < end && start < e.start + e.original.length)) continue
+    edits.push({ ...edit })
+  }
+  // Fold sentence boundaries into existing word edits so the preview has no conflicts.
+  function boundary(start, original, transform, reason, closing = false) {
+    if (protectedSpans.some(m => m.index <= start && start < m.index + m[0].length)) return
+    const edit = edits.find(e => e.start < start + original.length && start < e.start + e.original.length)
+    if (edit) {
+      if (!edit.replacement) return
+      if (closing ? edit.start + edit.original.length !== start + original.length : edit.start !== start) return
+      const replacement = transform(edit.replacement)
+      if (replacement !== edit.replacement) {
+        edit.replacement = replacement
+        edit.reason += ' ' + reason
+      }
+    } else {
+      edits.push({start, original, replacement:transform(original), category:'Punctuation', reason})
+    }
+  }
+  for (const m of text.matchAll(/(?:^|[.!?]\s+|\n\s*)([a-z][a-z']*)\b/g)) {
+    const start = m.index + m[0].length - m[1].length
+    if (/\b(?:e\.g|i\.e|etc|vs|Dr|Mr|Ms|Mrs)\.\s+$/i.test(text.slice(Math.max(0,start-12), start))) continue
+    boundary(start, m[1], s => s.replace(/^./, c => c.toUpperCase()), 'Capitalise the start of the sentence.')
+  }
+  for (const m of text.matchAll(/[^\n]+/g)) {
+    const line = m[0].trimEnd()
+    const last = line.match(/[a-zA-Z0-9]+$/)
+    if (!last || line.trim().split(/\s+/).length < 4 || /^\s*(?:[-*#]|\d+\.)\s/.test(line)) continue
+    const mark = /^(?:who|what|where|when|why|how|can you|could you|do you|is it)\b/i.test(line.trim()) ? '?' : '.'
+    boundary(m.index + last.index, last[0], s => /[.?!]$/.test(s) ? s : s + mark, 'Add closing punctuation.', true)
+  }
   return edits.sort((a,b) => a.start - b.start)
 }

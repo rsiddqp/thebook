@@ -1,3 +1,4 @@
+import { checkEnglish } from './checker.js'
 import { localReview, apply, validateReview } from './editor.js'
 import config from './config.js'
 const { url, key } = config
@@ -29,9 +30,60 @@ function cancelReview() {
   $('notice').textContent = ''
 }
 
-function reset(value) {
+let version = 0, timer
+function stopCheck() {
+  clearTimeout(timer)
+  version++
+  $('check').disabled = !text.trim()
+  $('check').textContent = 'Check writing'
+  $('status').textContent = ''
+}
+
+async function runCheck() {
+  stopCheck()
+  cancelReview()
+  const current = version
+  const source = text
+  if (!source.trim()) return
+  $('status').textContent = 'Checking English on this device…'
+  $('check').disabled = true
+  $('check').textContent = 'Checking…'
+  let deadline
+  try {
+    const extra = await Promise.race([
+      checkEnglish(source),
+      new Promise((_, reject) => { deadline = setTimeout(reject, 20000) })
+    ])
+    if (current !== version) return
+    edits = localReview(source, extra)
+    tone = ''
+    if (!edits.length) preview = false
+    render()
+    $('status').textContent = 'Checked on this device · English (AU)'
+  } catch {
+    if (current !== version) return
+    $('status').textContent = 'Basic checks only. The English checker couldn’t load. Try again.'
+  } finally {
+    clearTimeout(deadline)
+    if (current === version) {
+      $('check').textContent = 'Check writing'
+      $('check').disabled = false
+    }
+  }
+}
+$('check').onclick = () => {
+  reset(text, false)
+  runCheck()
+}
+
+function reset(value, automatic = true) {
   text = value
+  stopCheck()
   edits = localReview(value)
+  if (automatic && text.trim()) {
+    $('status').textContent = 'Checking as you type…'
+    timer = setTimeout(runCheck, 650)
+  }
   tone = ''
   preview = false
   $('results').scrollTop = 0
@@ -39,6 +91,7 @@ function reset(value) {
 }
 
 function decide(edit, accept) {
+  stopCheck()
   checkpoint()
   if (accept) text = apply(text, [edit])
   const delta = accept ? edit.replacement.length - edit.original.length : 0
@@ -105,15 +158,15 @@ function render() {
   if (!edits.length) {
     const empty = node('div', '', 'empty')
     empty.append(node('h3', !text ? 'Ready when you are' : tone ? 'Review complete' : 'No open suggestions'),
-      node('p', !text ? 'Basic checks run as you type. Choose which edits to keep.' :
-      tone ? 'Your draft matches the reviewed text.' : 'Local checks cover common English errors and wordy phrases.'))
+      node('p', !text ? 'Type or paste a draft. Spelling and grammar checks run automatically.' :
+      tone ? 'Your draft matches the reviewed text.' : 'Use Check writing to review the draft again.'))
     results.append(empty)
   }
   results.append(...edits.map(card))
 }
 
 field.oninput = () => {
-  history.length = 0 // Never restore an older snapshot over new typing.
+  checkpoint()
   reset(field.value)
 }
 $('draft').onclick = () => { preview = false; render(); field.focus() }
@@ -124,6 +177,7 @@ $('example').onclick = () => {
 }
 $('clear').onclick = () => { checkpoint(); reset(''); field.focus() }
 $('all').onclick = () => {
+  stopCheck()
   checkpoint()
   text = apply(text, edits)
   edits = []
@@ -131,8 +185,10 @@ $('all').onclick = () => {
   render()
 }
 $('undo').onclick = () => {
+  stopCheck()
   const previous = history.pop()
   text = previous.text
+  $('check').disabled = !text.trim()
   edits = previous.edits
   tone = previous.tone
   preview = false
@@ -178,6 +234,7 @@ $('logout').onclick = () => {
 }
 $('review').onclick = async () => {
   if (!token) return dialog.showModal()
+  stopCheck()
   const request = pending = new AbortController()
   $('review').disabled = true
   $('notice').textContent = 'Reviewing your draft…'
