@@ -1,16 +1,49 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MusePad - AI Book Writing Companion</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MusePad · Writing assistant</title>
+<link rel="stylesheet" href="./web/style.css">
+<header>
+  <h1><svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><path fill="#186451" d="M6 31Q4 6 36 3Q35 13 28 18L20 21L27 21Q22 30 10 30L29 10Q13 23 6 31"/><path stroke="#186451" stroke-width="2" d="M3 36L15 23M11 36H34"/></svg>MusePad</h1>
+  <div class="tools">
+    <button id="undo" disabled>↶ Undo</button>
+    <button id="copy" disabled><svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="6" y="6" width="10" height="10" rx="2"/><path d="M3 12Q2 12 2 10V4Q2 2 4 2H10Q12 2 12 4"/></svg>Copy</button>
+  </div>
+</header>
+<main>
+  <section>
+    <div class="bar">
+      <div class="tabs"><button id="draft" aria-pressed="true">Draft</button><button id="preview" aria-pressed="false" disabled>Revised</button></div>
+      <button id="example">Try an example</button>
+      <button id="clear" hidden>Clear</button>
+    </div>
+    <textarea id="text" aria-label="Your draft" placeholder="Start writing or paste your text here…" spellcheck="true"></textarea>
+    <footer><span id="words"></span><span id="saved"></span></footer>
+  </section>
+  <aside>
+    <div class="bar"><h2>Suggestions <span id="count">0</span></h2><button id="all" hidden>Accept all</button></div>
+    <div class="checkbar">
+      <button id="check" class="primary" disabled>Check writing</button>
+      <small id="status" role="status"></small>
+    </div>
+    <div id="results"></div>
+    <div class="review" hidden>
+      <div id="notice" role="status"></div>
+      <button class="primary" id="review">Review with AI</button>
+      <small>Sends your full draft to Perplexity for edits and tone feedback. <button id="logout" hidden>Sign out</button></small>
+    </div>
+  </aside>
+</main>
+<dialog>
+  <form id="login">
+    <h2>Sign in for AI review</h2>
+    <p>Use your MusePad account. Your draft stays here until you choose Review with AI again.</p>
+    <label>Email<input name="email" type="email" autocomplete="username" required></label>
+    <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+    <p role="alert" id="error"></p>
+    <button class="primary">Sign in</button> <button type="button" id="cancel">Cancel</button>
+  </form>
+</dialog>
+<script type="module" src="./web/app.js"></script>
 </html>
